@@ -12,11 +12,13 @@ jobs:
           unzip -o redball_ds_project.zip
       - name: Install DS libraries
         run: dkp-pacman -Syu --noconfirm nds-dev
-      - name: Patch Makefile for new libnds
+      - name: Patch for new libnds
         run: |
           sed -i 's|-DARM9|-DARM9 -D__NDS__ -I$(DEVKITPRO)/calico/include|' Makefile
           sed -i 's|-specs=ds_arm9.specs|-specs=$(DEVKITPRO)/calico/share/ds9.specs|' Makefile
           sed -i 's|(LIBNDS)/default.elf|(DEVKITPRO)/calico/bin/ds7_maxmod.elf|' Makefile
+          sed -i '12a static unsigned music_timer = 0;' source/main.c
+          sed -i 's#if (!music_handle || !mmEffectActive(music_handle)) music_handle = mmEffectEx(&music);#if ((music_timer++ % 2680) == 0) music_handle = mmEffectEx(\&music);#' source/main.c
       - name: Build
         run: make
       - uses: actions/upload-artifact@v4
