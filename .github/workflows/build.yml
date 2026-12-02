@@ -12,6 +12,11 @@ jobs:
           unzip -o redball_ds_project.zip
       - name: Install DS libraries
         run: dkp-pacman -Syu --noconfirm nds-dev
+      - name: Patch Makefile for new libnds
+        run: |
+          sed -i 's|-DARM9|-DARM9 -D__NDS__ -I$(DEVKITPRO)/calico/include|' Makefile
+          sed -i 's|-specs=ds_arm9.specs|-specs=$(DEVKITPRO)/calico/share/ds9.specs|' Makefile
+          sed -i 's|(LIBNDS)/default.elf|(DEVKITPRO)/calico/bin/ds7_maxmod.elf|' Makefile
       - name: Build
         run: make
       - uses: actions/upload-artifact@v4
