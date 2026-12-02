@@ -17,8 +17,12 @@ jobs:
           sed -i 's|-DARM9|-DARM9 -D__NDS__ -I$(DEVKITPRO)/calico/include|' Makefile
           sed -i 's|-specs=ds_arm9.specs|-specs=$(DEVKITPRO)/calico/share/ds9.specs|' Makefile
           sed -i 's|(LIBNDS)/default.elf|(DEVKITPRO)/calico/bin/ds7_maxmod.elf|' Makefile
+          sed -i 's|-L$(LIBNDS)/lib -lmm9 -lnds9|-L$(LIBNDS)/lib -L$(DEVKITPRO)/calico/lib -lmm9 -lnds9 -lcalico_ds9|' Makefile
           sed -i '12a static unsigned music_timer = 0;' source/main.c
           sed -i 's#if (!music_handle || !mmEffectActive(music_handle)) music_handle = mmEffectEx(&music);#if ((music_timer++ % 2680) == 0) music_handle = mmEffectEx(\&music);#' source/main.c
+      - name: Show calico files
+        run: |
+          ls /opt/devkitpro/calico/lib /opt/devkitpro/calico/share /opt/devkitpro/calico/bin || true
       - name: Build
         run: make
       - uses: actions/upload-artifact@v4
