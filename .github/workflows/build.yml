@@ -21,10 +21,12 @@ jobs:
           sed -i 's#if (!music_handle || !mmEffectActive(music_handle)) music_handle = mmEffectEx(&music);#if ((music_timer++ % 2680) == 0) music_handle = mmEffectEx(\&music);#' source/main.c
       - name: Build
         run: |
-          find /opt/devkitpro -name '*.elf' | grep -i -E 'ds7|default' || true
-          ARM7=$(find /opt/devkitpro -name 'ds7_maxmod.elf' | head -n1)
-          if [ -z "$ARM7" ]; then ARM7=$(find /opt/devkitpro -name 'ds7*.elf' | head -n1); fi
-          if [ -z "$ARM7" ]; then ARM7=$(find /opt/devkitpro -name 'default.elf' | head -n1); fi
+          ls -l /opt/devkitpro/calico/bin/ds7_*.elf
+          ARM7=""
+          for f in /opt/devkitpro/calico/bin/ds7_*.elf; do
+            if grep -aqiE 'mmInstall|maxmod' "$f"; then echo "MAXMOD: $f"; ARM7="$f"; fi
+          done
+          if [ -z "$ARM7" ]; then ARM7=$(ls -S /opt/devkitpro/calico/bin/ds7_*.elf | head -n1); fi
           echo "Using ARM7: $ARM7"
           make ARM7="$ARM7"
       - uses: actions/upload-artifact@v4
