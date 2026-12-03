@@ -19,17 +19,23 @@ jobs:
           sed -i 's|-L$(LIBNDS)/lib -lmm9 -lnds9|-L$(LIBNDS)/lib -L$(DEVKITPRO)/calico/lib -lmm9 -lnds9 -lcalico_ds9|' Makefile
           sed -i '12a static unsigned music_timer = 0;' source/main.c
           sed -i 's#if (!music_handle || !mmEffectActive(music_handle)) music_handle = mmEffectEx(&music);#if ((music_timer++ % 2680) == 0) music_handle = mmEffectEx(\&music);#' source/main.c
-      - name: Build
+      - name: Build test variants
         run: |
-          ls -l /opt/devkitpro/calico/bin/ds7_*.elf
-          ARM7=""
+          mkdir -p out
           for f in /opt/devkitpro/calico/bin/ds7_*.elf; do
-            if grep -aqiE 'mmInstall|maxmod' "$f"; then echo "MAXMOD: $f"; ARM7="$f"; fi
+            n=$(basename "$f" .elf)
+            rm -rf build redball.elf redball.nds
+            make ARM7="$f" && cp redball.nds "out/redball_$n.nds" || true
           done
-          if [ -z "$ARM7" ]; then ARM7=$(ls -S /opt/devkitpro/calico/bin/ds7_*.elf | head -n1); fi
-          echo "Using ARM7: $ARM7"
-          make ARM7="$ARM7"
+          cp source/main.c /tmp/main.c.orig
+          sed -i -E 's/mmInitDefaultMem\(.*\);//; s/mmLoadEffect\(.*\);//; s/music_handle = mmEffectEx\(&music\);/;/; s/mmEffect\(([A-Z_]+)\)/0/' source/main.c
+          for f in /opt/devkitpro/calico/bin/ds7_*.elf; do
+            n=$(basename "$f" .elf)
+            rm -rf build redball.elf redball.nds
+            make ARM7="$f" && cp redball.nds "out/redball_NOSOUND_$n.nds" || true
+          done
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
-          name: redball-nds
-          path: redball.nds
+          name: redball-variants
+          path: out/
